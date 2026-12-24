@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiB Walls Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101014;color:white;font-family:Arial}
+.container{max-width:500px;margin:auto}
+h1{color:#c084fc}
+input,select,button{width:100%;padding:13px;margin:9px 0;border:0;border-radius:8px}
+input,select{background:#25252e;color:white}
+button{background:#9333ea;color:white;font-weight:bold}
+#preview{max-width:100%;border-radius:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>SiB Walls Admin</h1>
+<p>Wallpaper upload dashboard</p>
+
+<input id="wallName" placeholder="Wallpaper name">
+<select id="category">
+<option>Nature</option>
+<option>Cars</option>
+<option>Anime</option>
+<option>Dark</option>
+<option>Space</option>
+</select>
+
+<input type="file" id="wallFile" accept="image/*">
+<img id="preview" hidden>
+
+<button onclick="showPreview()">Preview Image</button>
+<p id="message">Admin panel demo</p>
+</div>
+
+<script>
+function showPreview(){
+ const file=document.getElementById('wallFile').files[0];
+ if(!file){alert('Choose an image first');return;}
+ const url=URL.createObjectURL(file);
+ const img=document.getElementById('preview');
+ img.src=url;
+ img.hidden=false;
+ document.getElementById('message').textContent=
+ 'Preview ready: '+file.name;
+}
+</script>
+</body>
+</html>
