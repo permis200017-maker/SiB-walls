@@ -99,7 +99,16 @@ async function upload() {
       body: form
     });
 
-    const data = await result.json();
+    const raw = await result.text();
+
+let data;
+try {
+  data = JSON.parse(raw);
+} catch {
+  throw new Error(
+    `Server response (${result.status}): ${raw || "Empty response"}`
+  );
+}
 
     if (!result.ok) {
       throw new Error(data.error || "Upload failed");
