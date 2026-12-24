@@ -1,53 +1,116 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SiB Walls Admin</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:#101014;color:white;font-family:Arial}
-.container{max-width:500px;margin:auto}
-h1{color:#c084fc}
-input,select,button{width:100%;padding:13px;margin:9px 0;border:0;border-radius:8px}
-input,select{background:#25252e;color:white}
-button{background:#9333ea;color:white;font-weight:bold}
-#preview{max-width:100%;border-radius:10px;margin-top:10px}
-</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SiB Walls Admin</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #111;
+      color: white;
+      padding: 20px;
+    }
+    input, select, button {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      margin: 12px 0;
+      box-sizing: border-box;
+      border-radius: 8px;
+    }
+    button {
+      background: #7c5cff;
+      color: white;
+      border: 0;
+      font-weight: bold;
+    }
+    img {
+      width: 100%;
+      margin-top: 15px;
+      border-radius: 10px;
+    }
+  </style>
 </head>
 <body>
-<div class="container">
-<h1>SiB Walls Admin</h1>
-<p>Wallpaper upload dashboard</p>
 
-<input id="wallName" placeholder="Wallpaper name">
+<h2>SiB Walls Admin</h2>
+
+<input id="password" type="password"
+  placeholder="Admin Password">
+
+<input id="title" placeholder="Wallpaper name">
+
 <select id="category">
-<option>Nature</option>
-<option>Cars</option>
-<option>Anime</option>
-<option>Dark</option>
-<option>Space</option>
+  <option value="Nature">Nature</option>
+  <option value="Cars">Cars</option>
+  <option value="Anime">Anime</option>
+  <option value="Dark">Dark</option>
+  <option value="Space">Space</option>
 </select>
 
-<input type="file" id="wallFile" accept="image/*">
-<img id="preview" hidden>
+<input id="file" type="file"
+  accept="image/jpeg,image/png,image/webp">
 
-<button onclick="showPreview()">Preview Image</button>
-<p id="message">Admin panel demo</p>
-</div>
+<button onclick="preview()">Preview</button>
+<img id="previewImage" hidden>
+
+<button onclick="upload()">Upload Wallpaper</button>
+
+<p id="status"></p>
 
 <script>
-function showPreview(){
- const file=document.getElementById('wallFile').files[0];
- if(!file){alert('Choose an image first');return;}
- const url=URL.createObjectURL(file);
- const img=document.getElementById('preview');
- img.src=url;
- img.hidden=false;
- document.getElementById('message').textContent=
- 'Preview ready: '+file.name;
+function preview() {
+  const file = document.getElementById("file").files[0];
+
+  if (!file) {
+    alert("Pehle image select karo");
+    return;
+  }
+
+  const img = document.getElementById("previewImage");
+  img.src = URL.createObjectURL(file);
+  img.hidden = false;
+}
+
+async function upload() {
+  const password = document.getElementById("password").value;
+  const title = document.getElementById("title").value;
+  const category = document.getElementById("category").value;
+  const file = document.getElementById("file").files[0];
+  const status = document.getElementById("status");
+
+  if (!password || !title || !file) {
+    status.textContent = "Saari details bharo.";
+    return;
+  }
+
+  const form = new FormData();
+  form.append("title", title);
+  form.append("category", category);
+  form.append("file", file);
+
+  status.textContent = "Uploading...";
+
+  try {
+    const result = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "X-Admin-Password": password },
+      body: form
+    });
+
+    const data = await result.json();
+
+    if (!result.ok) {
+      throw new Error(data.error || "Upload failed");
+    }
+
+    status.textContent = "Upload successful!";
+  } catch (error) {
+    status.textContent = error.message;
+  }
 }
 </script>
+
 </body>
 </html>
