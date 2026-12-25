@@ -74,7 +74,7 @@ function preview() {
 }
 
 async function upload() {
-  const password = document.getElementById("password").value;
+  const password = document.getElementById("password").value.trim();
   const title = document.getElementById("title").value;
   const category = document.getElementById("category").value;
   const file = document.getElementById("file").files[0];
