@@ -50,8 +50,16 @@ jobs:
               raise SystemExit("Required fields missing")
 
           urls = re.findall(
-              r'https?://[^\s)>\]]+', image_text
-          )
+    r'https://github\.com/user-attachments/assets/[a-fA-F0-9-]+',
+    image_text
+)
+
+if not urls:
+    raise SystemExit(
+        "Stable GitHub attachment URL not found. Please reattach the image."
+    )
+
+url = urls[0]
 
           if not urls:
               raise SystemExit("No image attachment found")
