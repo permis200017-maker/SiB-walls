@@ -1,6 +1,5 @@
-
 const OWNER = "permis200017-maker";
-const REPO = "SiB-Walls";
+const REPO = "SiB-walls";
 const BRANCH = "main";
 
 function response(data, status = 200) {
@@ -35,14 +34,12 @@ export default {
         return response({ error: "POST required" }, 405);
       }
 
-      const password = (request.headers.get("X-Admin-Password") || "").trim();
-const expected = (env.ADMIN_PASSWORD || "").trim();
+      const provided = (request.headers.get("X-Admin-Password") || "").trim();
+      const expected = (env.ADMIN_PASSWORD || "").trim();
 
-if (!expected || password !== expected) {
-  return response({ error: "Wrong password" }, 401);
-}
-
-
+      if (!expected || provided !== expected) {
+        return response({ error: "Wrong password" }, 401);
+      }
 
       if (!env.GITHUB_TOKEN) {
         return response({ error: "Upload setup incomplete" }, 500);
