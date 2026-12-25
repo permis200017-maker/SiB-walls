@@ -1,0 +1,137 @@
+
+name: Process wallpaper upload
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  publish:
+    if: contains(github.event.issue.labels.*.name, 'wallpaper-upload')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Process wallpaper
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import os, re, json, urllib.request
+          import urllib.parse, uuid, subprocess
+          from pathlib import Path
+
+          body = os.environ["ISSUE_BODY"]
+          repo = os.environ["GH_REPOSITORY"]
+          number = os.environ["ISSUE_NUMBER"]
+
+          def field(name):
+              m = re.search(
+                  r"### " + re.escape(name) +
+                  r"\s*\n+(.+?)(?=\n### |\Z)",
+                  body, re.S | re.I
+              )
+              return m.group(1).strip() if m else ""
+
+          title = field("Wallpaper title")
+          category = field("Category")
+          image_text = field("Attach your wallpaper")
+
+          if not title or not category or not image_text:
+              raise SystemExit("Required fields missing")
+
+          urls = re.findall(
+              r'https?://[^\s)>\]]+', image_text
+          )
+
+          if not urls:
+              raise SystemExit("No image attachment found")
+
+          url = urls[0].rstrip(".,")
+          host = urllib.parse.urlparse(url).hostname or ""
+
+          allowed = [
+              "github.com",
+              "user-images.githubusercontent.com",
+              "private-user-images.githubusercontent.com"
+          ]
+
+          if not any(host == h or host.endswith("." + h) for h in allowed):
+              raise SystemExit("Invalid image host")
+
+          req = urllib.request.Request(
+              url, headers={"User-Agent": "SiB-Walls"}
+          )
+
+          with urllib.request.urlopen(req, timeout=30) as r:
+              kind = r.headers.get_content_type()
+              image = r.read(15 * 1024 * 1024 + 1)
+
+          if len(image) > 15 * 1024 * 1024:
+              raise SystemExit("Image exceeds 15 MB")
+
+          extensions = {
+              "image/jpeg": ".jpg",
+              "image/png": ".png",
+              "image/webp": ".webp",
+              "image/gif": ".gif"
+          }
+
+          if kind not in extensions:
+              raise SystemExit("Unsupported image format")
+
+          folder_name = re.sub(
+              r'[^a-z0-9-]+', '-', category.lower()
+          ).strip('-') or "other"
+
+          folder = Path("wallpapers") / folder_name
+          folder.mkdir(parents=True, exist_ok=True)
+
+          path = folder / (
+              uuid.uuid4().hex + extensions[kind]
+          )
+          path.write_bytes(image)
+
+          data_file = Path("data/wallpapers.json")
+          data_file.parent.mkdir(parents=True, exist_ok=True)
+
+          try:
+              items = json.loads(data_file.read_text())
+          except Exception:
+              items = []
+
+          items.insert(0, {
+              "title": title[:100],
+              "category": category,
+              "image": "./" + path.as_posix()
+          })
+
+          data_file.write_text(
+              json.dumps(items, ensure_ascii=False, indent=2) + "\n"
+          )
+
+          subprocess.run(["git", "config", "user.name",
+              "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email",
+              "41898282+github-actions[bot]@users.noreply.github.com"],
+              check=True)
+
+          subprocess.run(["git", "add", str(path),
+              str(data_file)], check=True)
+
+          subprocess.run(["git", "commit", "-m",
+              "Add wallpaper"], check=True)
+
+          subprocess.run(["git", "push"], check=True)
+
+          print("Wallpaper published successfully!")
+          PY
