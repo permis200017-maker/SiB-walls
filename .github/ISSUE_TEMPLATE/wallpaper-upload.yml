@@ -1,0 +1,49 @@
+
+name: Wallpaper Upload
+description: Upload a new wallpaper to SiB Walls
+title: "Wallpaper Upload"
+labels:
+  - wallpaper-upload
+
+body:
+  - type: input
+    id: wallpaper_title
+    attributes:
+      label: Wallpaper title
+      placeholder: Red Bugatti 4K
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Nature
+        - Cars
+        - Abstract
+        - 3D
+        - Anime
+        - Space
+        - Gaming
+        - Islamic
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: image
+    attributes:
+      label: Attach your wallpaper
+      description: Attach your image using GitHub's attachment button.
+      placeholder: Attach image here
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I own this image or have permission to publish it.
+          required: true
