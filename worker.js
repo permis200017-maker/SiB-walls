@@ -35,11 +35,17 @@ export default {
       }
 
       const provided = (request.headers.get("X-Admin-Password") || "").trim();
-      const expected = (env.ADMIN_PASSWORD || "").trim();
+const expected = (env.ADMIN_PASSWORD || "").trim();
 
-      if (!expected || provided !== expected) {
-        return response({ error: "Wrong password" }, 401);
-      }
+if (!expected || provided !== expected) {
+  return response({
+    error: "Wrong password",
+    hasEnvPassword: Boolean(env.ADMIN_PASSWORD),
+    envLen: expected.length,
+    sentLen: provided.length
+  }, 401);
+}
+
 
       if (!env.GITHUB_TOKEN) {
         return response({ error: "Upload setup incomplete" }, 500);
