@@ -37,10 +37,11 @@ export default {
 
       const password = request.headers.get("X-Admin-Password");
 
-      if (!env.ADMIN_PASSWORD ||
-          password !== env.ADMIN_PASSWORD) {
-        return response({ error: "Wrong password" }, 401);
-      }
+if (!env.ADMIN_PASSWORD ||
+    password !== env.ADMIN_PASSWORD) {
+  return response({ error: "Wrong password" }, 401);
+}
+
 
       if (!env.GITHUB_TOKEN) {
         return response({ error: "Upload setup incomplete" }, 500);
