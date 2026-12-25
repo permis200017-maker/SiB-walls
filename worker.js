@@ -35,12 +35,13 @@ export default {
         return response({ error: "POST required" }, 405);
       }
 
-      const password = request.headers.get("X-Admin-Password");
+      const password = (request.headers.get("X-Admin-Password") || "").trim();
+const expected = (env.ADMIN_PASSWORD || "").trim();
 
-if (!env.ADMIN_PASSWORD ||
-    password !== env.ADMIN_PASSWORD) {
+if (!expected || password !== expected) {
   return response({ error: "Wrong password" }, 401);
 }
+
 
 
       if (!env.GITHUB_TOKEN) {
