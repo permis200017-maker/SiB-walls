@@ -16,7 +16,7 @@
 
 body {
   background: #101014;
-  color: #ffffff;
+  color: #fff;
   font-family: Arial, sans-serif;
 }
 
@@ -37,9 +37,7 @@ header {
   color: #c084fc;
 }
 
-.logo span {
-  color: white;
-}
+.logo span { color: white; }
 
 header a {
   color: white;
@@ -58,9 +56,7 @@ header a {
   margin-bottom: 12px;
 }
 
-.hero h1 span {
-  color: #c084fc;
-}
+.hero h1 span { color: #c084fc; }
 
 .hero p {
   color: #aaa;
@@ -123,7 +119,6 @@ header a {
   background: #1d1d25;
   border-radius: 12px;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .card img {
@@ -131,11 +126,10 @@ header a {
   height: 230px;
   object-fit: cover;
   display: block;
+  cursor: pointer;
 }
 
-.card-info {
-  padding: 11px;
-}
+.card-info { padding: 11px; }
 
 .card-info h3 {
   font-size: 14px;
@@ -171,9 +165,7 @@ footer {
   font-size: 13px;
 }
 
-footer strong {
-  color: #c084fc;
-}
+footer strong { color: #c084fc; }
 
 .modal {
   display: none;
@@ -192,9 +184,7 @@ footer strong {
   border-radius: 12px;
 }
 
-.modal-content {
-  text-align: center;
-}
+.modal-content { text-align: center; }
 
 .modal button {
   margin: 12px 5px;
@@ -206,9 +196,7 @@ footer strong {
   cursor: pointer;
 }
 
-.close {
-  background: #333 !important;
-}
+.close { background: #333 !important; }
 
 @media (min-width: 700px) {
   .wallpapers {
@@ -216,9 +204,7 @@ footer strong {
     padding: 0 30px 30px;
   }
 
-  .hero h1 {
-    font-size: 45px;
-  }
+  .hero h1 { font-size: 45px; }
 }
 </style>
 </head>
@@ -255,11 +241,11 @@ footer strong {
 
 <h2 class="section-title">Explore Wallpapers ✨</h2>
 
-<div class="wallpapers" id="wallpapers"></div>
-
-<div class="ad-space">
-  Advertisement Space
+<div class="wallpapers" id="wallpapers">
+  <p style="padding:15px">Loading wallpapers...</p>
 </div>
+
+<div class="ad-space">Advertisement Space</div>
 
 <footer>
   <strong>SiB Walls</strong>
@@ -279,7 +265,7 @@ footer strong {
 
 <script>
 let photos = [
-    {
+  {
     name: "Loneliness",
     category: "Nature",
     image: "https://raw.githubusercontent.com/permis200017-maker/SiB-Walls/main/file_0000000016dc920893965e61a30a1722.png"
@@ -326,6 +312,58 @@ let photos = [
   }
 ];
 
+let selectedCategory = "All";
+let selectedImage = "";
+
+function showWallpapers() {
+  const search = document.getElementById("search").value.toLowerCase();
+  const container = document.getElementById("wallpapers");
+
+  container.innerHTML = "";
+
+  const filtered = photos.filter(photo => {
+    const matchCategory =
+      selectedCategory === "All" ||
+      photo.category.toLowerCase() === selectedCategory.toLowerCase();
+
+    const matchSearch =
+      photo.name.toLowerCase().includes(search) ||
+      photo.category.toLowerCase().includes(search);
+
+    return matchCategory && matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = "<p style='padding:15px'>No wallpapers found.</p>";
+    return;
+  }
+
+  filtered.forEach(photo => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("img");
+    img.src = photo.image;
+    img.alt = photo.name;
+    img.loading = "lazy";
+    img.onclick = () => openPreview(photo.image);
+
+    const info = document.createElement("div");
+    info.className = "card-info";
+
+    const heading = document.createElement("h3");
+    heading.textContent = photo.name;
+
+    const button = document.createElement("button");
+    button.textContent = "View & Download";
+    button.onclick = () => openPreview(photo.image);
+
+    info.append(heading, button);
+    card.append(img, info);
+    container.appendChild(card);
+  });
+}
+
 async function loadUploadedWallpapers() {
   try {
     const response = await fetch("./data/wallpapers.json");
@@ -336,68 +374,23 @@ async function loadUploadedWallpapers() {
 
     const uploaded = await response.json();
 
-    photos = [
-      ...uploaded.map(item => ({
-        name: item.title,
-        category: item.category,
-        image: item.image
-      })),
-      ...photos
-    ];
+    if (!Array.isArray(uploaded)) {
+      throw new Error("Invalid wallpaper data");
+    }
+
+    const newPhotos = uploaded.map(item => ({
+      name: item.title || "Untitled Wallpaper",
+      category: item.category || "Other",
+      image: new URL(item.image, document.baseURI).href
+    }));
+
+    photos = [...newPhotos, ...photos];
 
   } catch (error) {
     console.error("Upload loading error:", error);
   }
 
-  loadUploadedWallpapers();
-}
-
-let selectedCategory = "All";
-let selectedImage = "";
-
-function showWallpapers() {
-  const search = document
-    .getElementById("search")
-    .value.toLowerCase();
-
-  const container = document.getElementById("wallpapers");
-  container.innerHTML = "";
-
-  const filtered = photos.filter(photo => {
-    const matchCategory =
-      selectedCategory === "All" ||
-      photo.category === selectedCategory;
-
-    const matchSearch =
-      photo.name.toLowerCase().includes(search) ||
-      photo.category.toLowerCase().includes(search);
-
-    return matchCategory && matchSearch;
-  });
-
-  if (filtered.length === 0) {
-    container.innerHTML = "<p>No wallpapers found.</p>";
-    return;
-  }
-
-  filtered.forEach(photo => {
-    container.innerHTML += `
-      <div class="card">
-        <img
-          src="${photo.image}"
-          alt="${photo.name}"
-          loading="lazy"
-          onclick="openPreview('${photo.image}')"
-        >
-        <div class="card-info">
-          <h3>${photo.name}</h3>
-          <button onclick="openPreview('${photo.image}')">
-            View & Download
-          </button>
-        </div>
-      </div>
-    `;
-  });
+  showWallpapers();
 }
 
 function setCategory(category, button) {
@@ -441,17 +434,16 @@ async function downloadImage() {
     link.click();
     link.remove();
 
-    setTimeout(() => {
-      URL.revokeObjectURL(blobURL);
-    }, 3000);
+    setTimeout(() => URL.revokeObjectURL(blobURL), 3000);
 
   } catch (error) {
     alert("Download failed. Please try again.");
   }
 }
 
-showWallpapers();
+loadUploadedWallpapers();
 </script>
 
 </body>
 </html>
+
