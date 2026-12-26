@@ -326,6 +326,32 @@ let photos = [
   }
 ];
 
+async function loadUploadedWallpapers() {
+  try {
+    const response = await fetch("./data/wallpapers.json");
+
+    if (!response.ok) {
+      throw new Error("Could not load wallpapers");
+    }
+
+    const uploaded = await response.json();
+
+    photos = [
+      ...uploaded.map(item => ({
+        name: item.title,
+        category: item.category,
+        image: item.image
+      })),
+      ...photos
+    ];
+
+  } catch (error) {
+    console.error("Upload loading error:", error);
+  }
+
+  showWallpapers();
+}
+
 let selectedCategory = "All";
 let selectedImage = "";
 
