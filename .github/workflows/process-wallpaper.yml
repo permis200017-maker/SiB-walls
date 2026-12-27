@@ -18,7 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Process wallpaper
+      - name: Process multiple wallpapers
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
@@ -44,47 +44,16 @@ jobs:
           if not title or not category or not image_text:
               raise SystemExit("Required fields missing")
 
-          urls = re.findall(
+          urls = list(dict.fromkeys(re.findall(
               r'https://github\.com/user-attachments/assets/[a-fA-F0-9-]+',
               image_text
-          )
+          )))
 
           if not urls:
-              raise SystemExit(
-                  "Stable GitHub attachment URL not found. Please reattach the image."
-              )
+              raise SystemExit("No valid GitHub image attachments found")
 
-          url = urls[0].rstrip(".,")
-          host = urllib.parse.urlparse(url).hostname or ""
-
-          if host != "github.com":
-              raise SystemExit("Invalid image host")
-
-          req = urllib.request.Request(
-              url, headers={"User-Agent": "SiB-Walls"}
-          )
-
-          try:
-              with urllib.request.urlopen(req, timeout=30) as r:
-                  kind = r.headers.get_content_type()
-                  image = r.read(15 * 1024 * 1024 + 1)
-          except Exception as e:
-              print("Image URL host:", host)
-              print("Download error:", str(e))
-              raise
-
-          if len(image) > 15 * 1024 * 1024:
-              raise SystemExit("Image exceeds 15 MB")
-
-          extensions = {
-              "image/jpeg": ".jpg",
-              "image/png": ".png",
-              "image/webp": ".webp",
-              "image/gif": ".gif"
-          }
-
-          if kind not in extensions:
-              raise SystemExit("Unsupported image format")
+          if len(urls) > 50:
+              raise SystemExit("Maximum 50 wallpapers per upload")
 
           folder_name = re.sub(
               r'[^a-z0-9-]+', '-', category.lower()
@@ -93,24 +62,61 @@ jobs:
           folder = Path("wallpapers") / folder_name
           folder.mkdir(parents=True, exist_ok=True)
 
-          path = folder / (
-              uuid.uuid4().hex + extensions[kind]
-          )
-          path.write_bytes(image)
+          extensions = {
+              "image/jpeg": ".jpg",
+              "image/png": ".png",
+              "image/webp": ".webp",
+              "image/gif": ".gif"
+          }
 
           data_file = Path("data/wallpapers.json")
           data_file.parent.mkdir(parents=True, exist_ok=True)
 
           try:
               items = json.loads(data_file.read_text())
+              if not isinstance(items, list):
+                  items = []
           except Exception:
               items = []
 
-          items.insert(0, {
-              "title": title[:100],
-              "category": category,
-              "image": "./" + path.as_posix()
-          })
+          added = []
+
+          for index, url in enumerate(urls, start=1):
+              host = urllib.parse.urlparse(url).hostname or ""
+
+              if host != "github.com":
+                  raise SystemExit("Invalid image host")
+
+              req = urllib.request.Request(
+                  url, headers={"User-Agent": "SiB-Walls"}
+              )
+
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  kind = response.headers.get_content_type()
+                  image = response.read(15 * 1024 * 1024 + 1)
+
+              if len(image) > 15 * 1024 * 1024:
+                  raise SystemExit(f"Image {index} exceeds 15 MB")
+
+              if kind not in extensions:
+                  raise SystemExit(f"Image {index} has unsupported format")
+
+              path = folder / (
+                  uuid.uuid4().hex + extensions[kind]
+              )
+              path.write_bytes(image)
+
+              image_title = title if len(urls) == 1 else f"{title} {index}"
+
+              added.append({
+                  "title": image_title[:100],
+                  "category": category,
+                  "image": "./" + path.as_posix()
+              })
+
+              print(f"Processed wallpaper {index}/{len(urls)}")
+
+          items = added + items
 
           data_file.write_text(
               json.dumps(items, ensure_ascii=False, indent=2) + "\n"
@@ -125,14 +131,15 @@ jobs:
                "41898282+github-actions[bot]@users.noreply.github.com"],
               check=True
           )
-
           subprocess.run(
-              ["git", "add", str(path), str(data_file)], check=True
+              ["git", "add", "wallpapers", str(data_file)],
+              check=True
           )
           subprocess.run(
-              ["git", "commit", "-m", "Add wallpaper"], check=True
+              ["git", "commit", "-m", f"Add {len(added)} wallpapers"],
+              check=True
           )
           subprocess.run(["git", "push"], check=True)
 
-          print("Wallpaper published successfully!")
+          print(f"Successfully published {len(added)} wallpapers!")
           PY
