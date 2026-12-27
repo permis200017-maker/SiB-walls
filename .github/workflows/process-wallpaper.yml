@@ -3,7 +3,7 @@ name: Process wallpaper upload
 
 on:
   issues:
-    types: [opened, labeled]
+    types: [labeled]
 
 permissions:
   contents: write
