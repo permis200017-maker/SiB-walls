@@ -23,7 +23,7 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           python - <<'PY'
-          import os, re, json, urllib.request
+          import os, re, json, urllib.request, random
           import urllib.parse, uuid, subprocess
           from pathlib import Path
 
