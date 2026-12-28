@@ -115,7 +115,7 @@ jobs:
               )
               path.write_bytes(image)
 
-              image_title = title if len(urls) == 1 else f"{title} {index}"
+                            image_title = title if title else auto_title(category)
 
               added.append({
                   "title": image_title[:100],
