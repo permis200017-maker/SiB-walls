@@ -41,7 +41,8 @@ jobs:
           category = field("Category")
           image_text = field("Attach your wallpaper")
 
-          if not title or not category or not image_text:
+         if not category or not image_text:
+    raise SystemExit("Category or image missing")
               raise SystemExit("Required fields missing")
 
           urls = list(dict.fromkeys(re.findall(
