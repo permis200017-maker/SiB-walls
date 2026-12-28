@@ -40,11 +40,7 @@ jobs:
           title = field("Wallpaper title")
           category = field("Category")
           image_text = field("Attach your wallpaper")
-
-         if not category or not image_text:
-    raise SystemExit("Category or image missing")
-              raise SystemExit("Required fields missing")
-
+          
           urls = list(dict.fromkeys(re.findall(
               r'https://github\.com/user-attachments/assets/[a-fA-F0-9-]+',
               image_text
