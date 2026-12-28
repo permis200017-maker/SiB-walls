@@ -40,7 +40,19 @@ jobs:
           title = field("Wallpaper title")
           category = field("Category")
           image_text = field("Attach your wallpaper")
-          
+                    def auto_title(category):
+              names = {
+                  "animals": ["Wild Majesty", "Forest King", "Wild Spirit"],
+                  "nature": ["Green Paradise", "Nature Escape", "Peaceful Valley"],
+                  "cars": ["Road Legend", "Midnight Drive", "Urban Beast"],
+                  "anime": ["Shadow Warrior", "Dark Horizon", "Silent Legend"]
+              }
+
+              options = names.get(category.lower(), [
+                  "Dreamscape", "Visual Escape", "Pure Beauty"
+              ])
+
+              return random.choice(options)
           urls = list(dict.fromkeys(re.findall(
               r'https://github\.com/user-attachments/assets/[a-fA-F0-9-]+',
               image_text
