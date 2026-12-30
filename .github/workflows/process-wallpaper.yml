@@ -37,10 +37,12 @@ jobs:
               )
               return m.group(1).strip() if m else ""
 
-          title = field("Wallpaper title")
+                    title = field("Wallpaper title")
+          if title.strip().strip("_*").lower() == "no response":
+              title = ""
+
           category = field("Category")
           image_text = field("Attach your wallpaper")
-
           if not category or not image_text:
               raise SystemExit("Category or image missing")
 
