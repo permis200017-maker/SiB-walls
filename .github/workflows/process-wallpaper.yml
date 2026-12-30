@@ -1,1 +1,200 @@
 
+name: Process wallpaper upload
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  publish:
+    if: contains(github.event.issue.labels.*.name, 'wallpaper-upload')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Process multiple wallpapers
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'PY'
+          import os, re, json, urllib.request
+          import urllib.parse, uuid, subprocess, random
+          from pathlib import Path
+
+          body = os.environ["ISSUE_BODY"]
+
+          def field(name):
+              m = re.search(
+                  r"### " + re.escape(name) +
+                  r"\s*\n+(.+?)(?=\n### |\Z)",
+                  body, re.S | re.I
+              )
+              return m.group(1).strip() if m else ""
+
+                    title = field("Wallpaper title")
+          if title.strip().strip("_*").lower() == "no response":
+              title = ""
+
+          category = field("Category")
+          image_text = field("Attach your wallpaper")
+          if not category or not image_text:
+              raise SystemExit("Category or image missing")
+
+          def auto_title(category, used_titles):
+              names = {
+                  "animals": {
+                      "adjectives": ["Wild", "Golden", "Silent", "Royal", "Majestic", "Brave"],
+                      "nouns": ["Spirit", "King", "Hunter", "Guardian", "Beauty", "Legend"]
+                  },
+                  "nature": {
+                      "adjectives": ["Peaceful", "Hidden", "Green", "Golden", "Dreamy", "Serene"],
+                      "nouns": ["Valley", "Paradise", "Escape", "Forest", "Horizon", "Wonder"]
+                  },
+                  "cars": {
+                      "adjectives": ["Midnight", "Urban", "Rapid", "Dark", "Golden", "Powerful"],
+                      "nouns": ["Drive", "Legend", "Machine", "Beast", "Racer", "Motion"]
+                  },
+                  "anime": {
+                      "adjectives": ["Shadow", "Silent", "Mystic", "Dark", "Eternal", "Brave"],
+                      "nouns": ["Warrior", "Hero", "Legend", "Fighter", "Soul", "Guardian"]
+                  }
+              }
+
+              options = names.get(category.lower(), {
+                  "adjectives": ["Beautiful", "Dreamy", "Golden", "Silent"],
+                  "nouns": ["World", "Escape", "Horizon", "Dream"]
+              })
+
+              combinations = [
+                  f"{a} {n}"
+                  for a in options["adjectives"]
+                  for n in options["nouns"]
+              ]
+
+              available = [
+                  name for name in combinations
+                  if name.lower() not in used_titles
+              ]
+
+              if not available:
+                  available = combinations
+
+              chosen = random.choice(available)
+              used_titles.add(chosen.lower())
+              return chosen
+
+          urls = list(dict.fromkeys(re.findall(
+              r'https://github\.com/user-attachments/assets/[a-fA-F0-9-]+',
+              image_text
+          )))
+
+          if not urls:
+              raise SystemExit("No valid GitHub image attachments found")
+
+          if len(urls) > 50:
+              raise SystemExit("Maximum 50 wallpapers per upload")
+
+          folder_name = re.sub(
+              r'[^a-z0-9-]+', '-', category.lower()
+          ).strip('-') or "other"
+
+          folder = Path("wallpapers") / folder_name
+          folder.mkdir(parents=True, exist_ok=True)
+
+          extensions = {
+              "image/jpeg": ".jpg",
+              "image/png": ".png",
+              "image/webp": ".webp",
+              "image/gif": ".gif"
+          }
+
+          data_file = Path("data/wallpapers.json")
+          data_file.parent.mkdir(parents=True, exist_ok=True)
+
+          try:
+              items = json.loads(data_file.read_text())
+              if not isinstance(items, list):
+                  items = []
+          except Exception:
+              items = []
+
+          used_titles = {
+              str(item.get("title", "")).lower()
+              for item in items if isinstance(item, dict)
+          }
+
+          added = []
+
+          for index, url in enumerate(urls, start=1):
+              host = urllib.parse.urlparse(url).hostname or ""
+
+              if host != "github.com":
+                  raise SystemExit("Invalid image host")
+
+              req = urllib.request.Request(
+                  url, headers={"User-Agent": "SiB-Walls"}
+              )
+
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  kind = response.headers.get_content_type()
+                  image = response.read(15 * 1024 * 1024 + 1)
+
+              if len(image) > 15 * 1024 * 1024:
+                  raise SystemExit(f"Image {index} exceeds 15 MB")
+
+              if kind not in extensions:
+                  raise SystemExit(f"Image {index} has unsupported format")
+
+              path = folder / (
+                  uuid.uuid4().hex + extensions[kind]
+              )
+              path.write_bytes(image)
+
+              if title and len(urls) == 1:
+                  image_title = title[:100]
+              else:
+                  image_title = auto_title(category, used_titles)
+
+              used_titles.add(image_title.lower())
+
+              added.append({
+                  "title": image_title[:100],
+                  "category": category,
+                  "image": "./" + path.as_posix()
+              })
+
+              print(f"Processed wallpaper {index}/{len(urls)}: {image_title}")
+
+          items = added + items
+
+          data_file.write_text(
+              json.dumps(items, ensure_ascii=False, indent=2) + "\n"
+          )
+
+          subprocess.run(
+              ["git", "config", "user.name", "github-actions[bot]"],
+              check=True
+          )
+          subprocess.run(
+              ["git", "config", "user.email",
+               "41898282+github-actions[bot]@users.noreply.github.com"],
+              check=True
+          )
+          subprocess.run(
+              ["git", "add", "wallpapers", str(data_file)],
+              check=True
+          )
+          subprocess.run(
+              ["git", "commit", "-m", f"Add {len(added)} wallpapers"],
+              check=True
+          )
+          subprocess.run(["git", "push"], check=True)
+
+          print(f"Successfully published {len(added)} wallpapers!")
+          PY
