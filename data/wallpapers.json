@@ -1,5 +1,35 @@
 [
   {
+    "title": "Midnight Drive",
+    "category": "Cars",
+    "image": "./wallpapers/cars/59edfa9ab4ca4f02a1de6d7bbb5b4448.webp"
+  },
+  {
+    "title": "Urban Racer",
+    "category": "Cars",
+    "image": "./wallpapers/cars/855a52f115c743b29934339bdaf22ec2.webp"
+  },
+  {
+    "title": "Urban Legend",
+    "category": "Cars",
+    "image": "./wallpapers/cars/7b8a3d49a6b6461897937eb4766f21ed.webp"
+  },
+  {
+    "title": "Midnight Racer",
+    "category": "Cars",
+    "image": "./wallpapers/cars/6bdb35f48e27484a85edf45163a04f28.webp"
+  },
+  {
+    "title": "Midnight Beast",
+    "category": "Cars",
+    "image": "./wallpapers/cars/a8ebb7a9c8044c71936299b65e041d2f.webp"
+  },
+  {
+    "title": "Urban Beast",
+    "category": "Cars",
+    "image": "./wallpapers/cars/e2ef583711bd4ee89f322b523392385a.webp"
+  },
+  {
     "title": "Brave Warrior",
     "category": "Anime",
     "image": "./wallpapers/anime/25a892e46eb84f408abcd25595886ad6.webp"
