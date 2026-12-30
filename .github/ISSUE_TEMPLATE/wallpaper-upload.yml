@@ -27,6 +27,7 @@ body:
         - Space
         - Gaming
         - Islamic
+        - Animals
         - Other
     validations:
       required: true
